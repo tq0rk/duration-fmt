@@ -1,0 +1,47 @@
+name: Bug report
+description: Wrong output, an error, or a difference from the spec
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Output depends on the runtime's ICU/CLDR data, so the runtime version matters.
+        If native `Intl.DurationFormat` gives a different result, please include it.
+  - type: textarea
+    id: code
+    attributes:
+      label: Code
+      description: The smallest snippet that shows the problem.
+      render: js
+      placeholder: |
+        import { DurationFormat } from "duration-fmt";
+        new DurationFormat("pl", { style: "long" }).format({ hours: 2 });
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual output
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected output
+      description: What you expected, and why (spec section, native output, CLDR).
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: duration-fmt version
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: runtime
+    attributes:
+      label: Runtime and version
+      placeholder: Node.js 20.18.0 / Chrome 120 / Safari 15.6 / Bun 1.x / Deno 2.x
+    validations:
+      required: true

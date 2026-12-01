@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>duration-fmt in the browser</title>
+  <style>body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem; } output { font-weight: 600; }</style>
+</head>
+<body>
+  <p>Elapsed since page load: <output id="elapsed">…</output></p>
+  <p>Video length "PT4M13S" in your languages: <output id="video">…</output></p>
+
+  <script type="module">
+    // Loads the package from a CDN; no build step. Opened as
+    // examples/browser.html?local from a local server (scripts/browser-test.mjs --serve),
+    // it uses the local build instead.
+    const local = new URLSearchParams(location.search).has("local");
+    const { DurationFormat, fromMilliseconds, parseISODuration } = await import(
+      local ? "/dist/esm/index.js" : "https://esm.sh/duration-fmt@0.1.0"
+    );
+
+    const languages = navigator.languages.length ? navigator.languages : ["en"];
+    const clock = new DurationFormat(languages, { style: "digital" });
+    const start = Date.now();
+    const tick = () => {
+      document.getElementById("elapsed").textContent = clock.format(fromMilliseconds(Date.now() - start, { smallest: "seconds" }));
+    };
+    tick();
+    setInterval(tick, 1000);
+
+    const video = parseISODuration("PT4M13S");
+    document.getElementById("video").textContent = [...new Set([...languages, "pl", "ru"])]
+      .map((locale) => new DurationFormat(locale, { style: "long" }).format(video))
+      .join(" · ");
+  </script>
+</body>
+</html>

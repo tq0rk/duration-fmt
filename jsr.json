@@ -1,0 +1,12 @@
+{
+  "name": "@tq0rk/duration-fmt",
+  "version": "0.1.0",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts",
+    "./auto": "./src/auto.ts"
+  },
+  "publish": {
+    "include": ["src/**/*.ts", "README.md", "LICENSE"]
+  }
+}

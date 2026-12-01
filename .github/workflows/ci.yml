@@ -1,0 +1,124 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # The unit tests are TypeScript run by `node --test` with built-in type
+    # stripping (Node.js 22.18+ / 23.6+). Node.js 22 has no native
+    # Intl.DurationFormat or Temporal, so the differential tests are skipped
+    # there. Node.js 24 has an older native implementation (no ISO 8601
+    # strings), so they are skipped there too and run on 26.
+    name: Test (Node.js ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Type-level tests
+        run: npm run test:types
+
+  runtime:
+    # Consumers only need Node.js 18 (see "engines"). Build and test the
+    # published files on the versions that cannot run the TypeScript tests.
+    name: Built package (Node.js ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [18, 20]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run test:package
+      - run: node test/smoke-runtime.mjs
+
+  bun:
+    name: Smoke test (Bun)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun --version
+      - run: bun test/smoke-runtime.mjs
+
+  deno:
+    name: Smoke test (Deno)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno --version
+      - run: deno run --allow-read test/smoke-runtime.mjs
+
+  browsers:
+    # Smoke checks in current Chromium, Firefox and WebKit, both with the
+    # browser's native Intl.DurationFormat and with it removed (as in an older
+    # browser), plus the duration-fmt/auto entry point.
+    name: Smoke test (browsers)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm install --no-save playwright@1.65.1
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: node scripts/browser-test.mjs
+
+  package:
+    name: Package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install the packed tarball in a fresh project
+        run: npm run test:consumer
+      - name: Lint package.json, exports and types (publint, attw)
+        run: npm run lint:package
+      - name: Size budget
+        run: npm run size
+      - name: List tarball contents
+        run: npm pack --dry-run

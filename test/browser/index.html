@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>duration-fmt browser smoke test</title>
+  <style>body { font: 14px/1.5 system-ui, sans-serif; margin: 2rem; } pre { white-space: pre-wrap; }</style>
+</head>
+<body>
+  <h1>duration-fmt browser smoke test</h1>
+  <pre id="out">running…</pre>
+  <script type="module">
+    // Served from the package root by scripts/browser-test.mjs.
+    import * as lib from "/dist/esm/index.js";
+    import { runSmoke } from "/test/smoke.js";
+
+    const result = { userAgent: navigator.userAgent };
+    try {
+      // 1. With the browser's native Intl.DurationFormat present (if any):
+      //    smoke checks plus a comparison against native.
+      result.withNative = runSmoke(lib);
+
+      // 2. As an old browser would see it: native removed, then
+      //    duration-fmt/auto installs the ponyfill globally.
+      const native = Object.getOwnPropertyDescriptor(Intl, "DurationFormat");
+      delete Intl.DurationFormat;
+      result.withoutNative = runSmoke(lib);
+      await import("/dist/esm/auto.js");
+      result.autoInstalled = Intl.DurationFormat === lib.DurationFormat;
+      result.autoOutput = new Intl.DurationFormat("pl", { style: "long" }).format({ hours: 22 });
+      delete Intl.DurationFormat;
+      if (native) Object.defineProperty(Intl, "DurationFormat", native);
+    } catch (error) {
+      result.error = `${error.name}: ${error.message}`;
+    }
+    window.__smoke = result;
+    document.getElementById("out").textContent = JSON.stringify(result, null, 2);
+  </script>
+</body>
+</html>
